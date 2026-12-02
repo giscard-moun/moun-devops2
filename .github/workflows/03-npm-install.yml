@@ -19,8 +19,8 @@ jobs:
         with:
           # Version de Node.js utilisée
           node-version: '22'
-
+          cache : npm 
       # Installation des dépendances du projet
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
