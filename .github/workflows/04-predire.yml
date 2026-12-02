@@ -1,0 +1,73 @@
+
+# Nom du workflow
+name: Prédire
+
+# Déclenchement manuel avec un formulaire
+on:
+  workflow_dispatch:
+    inputs:
+      # Permet de choisir quel élément faire échouer
+      casser:
+        type: choice
+        description: "Que souhaitez-vous faire échouer ?"
+        options:
+          - rien
+          - lint
+          - tests
+        default: rien
+
+jobs:
+  # Job de vérification du lint
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier le lint
+        # Le job échoue si l'utilisateur choisit "lint"
+        run: echo "lint" && [ "${{ inputs.casser }}" != "lint" ]
+
+  # Job de tests
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exécuter les tests
+        # Le job échoue si l'utilisateur choisit "tests"
+        run: echo "tests" && [ "${{ inputs.casser }}" != "tests" ]
+
+      # Ce rapport s'exécute même si les tests échouent
+      - name: Rapport
+        if: always()
+        run: echo "Rapport des tests"
+
+      # Cette étape est exécutée uniquement si les étapes précédentes réussissent
+      - name: Publier
+        run: echo "Publication"
+
+  # Le build dépend de la réussite du lint et des tests
+  build:
+    needs: [lint, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build
+        run: echo "build"
+
+  # Job d'alerte si un job dont il dépend échoue
+  alerte:
+    needs: build
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer une alerte
+        run: echo "Alerte !"
+
+  # Job de bilan, exécuté même si des jobs précédents échouent
+  bilan:
+    needs: [lint, tests, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Afficher le bilan
+        run: |
+          echo "lint=${{ needs.lint.result }}"
+          echo "tests=${{ needs.tests.result }}"
+          echo "build=${{ needs.build.result }}"
+
