@@ -1,0 +1,34 @@
+
+# Nom du workflow qui apparaîtra dans GitHub Actions
+name: 01 - Checkout and LS
+
+# Définition des événements qui déclenchent le workflow
+on:
+  # Déclenche le workflow lorsqu'on pousse du code sur main
+  push:
+    branches:
+      - main
+
+  # Déclenche également le workflow lorsqu'une PR cible main
+  pull_request:
+    branches:
+      - main
+
+# Définition des tâches à exécuter
+jobs:
+  # Identifiant du job
+  checkout-ls:
+
+    # Système d'exploitation de la machine virtuelle utilisée
+    runs-on: ubuntu-latest
+
+    # Liste des étapes exécutées dans l'ordre
+    steps:
+      # Première étape : récupérer le contenu du dépôt GitHub
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Deuxième étape : afficher les fichiers du répertoire
+      - name: List files
+        run: ls -la
+

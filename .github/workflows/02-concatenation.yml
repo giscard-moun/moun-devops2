@@ -1,0 +1,39 @@
+
+# Nom du workflow
+name: 02 - String Concatenation
+
+# Déclenchement manuel avec un formulaire
+on:
+  workflow_dispatch:
+    inputs:
+      # Premier champ du formulaire
+      string1:
+        description: 'Première chaîne de caractères'
+        required: true
+        type: string
+
+      # Deuxième champ du formulaire
+      string2:
+        description: 'Deuxième chaîne de caractères'
+        required: true
+        type: string
+
+# Définition du job
+jobs:
+  concatenate:
+    # Environnement d'exécution
+    runs-on: ubuntu-latest
+
+    steps:
+      # Récupération des valeurs et concaténation
+      - name: Concatenate strings
+        env:
+          STRING1: ${{ inputs.string1 }}
+          STRING2: ${{ inputs.string2 }}
+        run: |
+          # Concaténation des deux chaînes
+          RESULT="${STRING1}${STRING2}"
+
+          # Affichage du résultat
+          echo "Résultat : $RESULT"
+

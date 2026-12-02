@@ -1,0 +1,26 @@
+
+# Nom du workflow
+name: 03 - NPM Install
+
+# Déclenchement manuel du workflow
+on:
+  workflow_dispatch:
+
+# Définition des jobs
+jobs:
+  install-dependencies:
+    # Utilisation d'une machine virtuelle Ubuntu
+    runs-on: ubuntu-latest
+
+    steps:
+      # Installation de Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Version de Node.js utilisée
+          node-version: '22'
+
+      # Installation des dépendances du projet
+      - name: Install dependencies
+        run: npm install
+
