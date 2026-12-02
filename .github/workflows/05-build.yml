@@ -6,11 +6,37 @@ name: 04 - Build and Tests
 on:
   workflow_dispatch:
 
-# Définition des jobs
 jobs:
   build-tests:
     # Machine virtuelle Ubuntu
     runs-on: ubuntu-latest
+
+    # Conteneur de service PostgreSQL
+    services:
+      postgres:
+        # Image PostgreSQL utilisée
+        image: postgres:17
+
+        # Configuration de la base de données
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: todos_test
+
+        # Vérification automatique de la disponibilité
+        options: >-
+          --health-cmd "pg_isready -U app -d todos_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+        # Exposition du port PostgreSQL
+        ports:
+          - 5432:5432
+
+    # Variables accessibles dans toutes les étapes du job
+    env:
+      DATABASE_URL: postgres://app:app@localhost:5432/todos_test
 
     steps:
       # 1. Récupération du code source
@@ -27,47 +53,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # 4. Exécution des tests unitaires
+      # 4. Tests unitaires
       - name: Unit tests
         run: npm test
 
       # 5. Tests unitaires avec couverture
-      # Le workflow échoue si la couverture est inférieure à 80 %
-      - name: Unit tests with coverage
+      - name: Coverage tests
         run: npm test -- --coverage
 
-      # 6. Construction de l'application
+      # 6. Compilation de l'application
       - name: Build application
         run: npm run build
 
-      # 7. Démarrage de PostgreSQL pour les tests d'intégration
-      - name: Start PostgreSQL
-        run: |
-          docker run -d \
-            --name postgres \
-            -e POSTGRES_USER=postgres \
-            -e POSTGRES_PASSWORD=postgres \
-            -e POSTGRES_DB=testdb \
-            -p 5432:5432 \
-            postgres:16
-
-      # 8. Attente de la disponibilité de PostgreSQL
-      - name: Wait for PostgreSQL
-        run: |
-          until docker exec postgres pg_isready -U postgres; do
-            sleep 2
-          done
-
-      # 9. Configuration de la connexion à la base
-      - name: Configure database
-        run: |
-          echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/testdb" >> "$GITHUB_ENV"
-
-      # 10. Application des migrations
-      - name: Run database migrations
+      # 7. Application des migrations sur PostgreSQL
+      - name: Database migrations
         run: npm run db:migrate
 
-      # 11. Exécution des tests d'intégration
+      # 8. Tests d'intégration avec PostgreSQL
       - name: Integration tests
         run: npm run test:integration
-
