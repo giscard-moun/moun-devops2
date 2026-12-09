@@ -11,19 +11,16 @@ on:
 # Définition des jobs
 jobs:
 
-  # JOB 1 : Envoyer une notification Discord
+  # JOB 1 : Notification Discord
   notify:
     runs-on: ubuntu-latest
 
     steps:
 
-      # Envoi du message sur Discord
-      - name: Send Discord notification
+      # Envoi d'une notification sur Discord
+      - name: Discord notification
         env:
-          DISCORD_WEBHOOK: ${{ secrets.Miles}}
-          REPOSITORY: ${{ github.event.repository.name }}
-        run: |
-          curl -H "Content-Type: application/json" \
-            -d "{\"content\":\"Coucou ${REPOSITORY} ! 👋\"}" \
-            "$DISCORD_WEBHOOK"
-
+          DISCORD_WEBHOOK: ${{ secrets.Miles }}
+        uses: Ilshidur/action-discord@master
+        with:
+          args: 'Coucou {{ EVENT_PAYLOAD.repository.name }} ! 👋'
