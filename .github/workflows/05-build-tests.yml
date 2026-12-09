@@ -9,34 +9,8 @@ on:
 # Définition des jobs
 jobs:
 
-  # JOB 1 : Compilation de l'application
-  build:
-    # Machine virtuelle Ubuntu
-    runs-on: ubuntu-latest
-
-    steps:
-      # Récupération du code source
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      # Installation de Node.js
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      # Installation des dépendances
-      - name: Install dependencies
-        run: npm ci
-
-      # Compilation de l'application
-      - name: Build application
-        run: npm run build
-
-
-  # JOB 2 : Tests de l'application
+  # JOB 1 : Tests de l'application
   tests:
-    # Machine virtuelle Ubuntu
     runs-on: ubuntu-latest
 
     # Conteneur de service PostgreSQL
@@ -46,13 +20,13 @@ jobs:
 
         # Configuration de la base de données
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: testdb
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: todos_test
 
         # Vérification de la disponibilité de PostgreSQL
         options: >-
-          --health-cmd "pg_isready -U postgres -d testdb"
+          --health-cmd "pg_isready -U app -d todos_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -63,36 +37,70 @@ jobs:
 
     # Connexion à PostgreSQL
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb
+      DATABASE_URL: postgres://app:app@localhost:5432/todos_test
 
     steps:
-      # Récupération du code source
+      # 1. Récupération du code source
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Installation de Node.js
+      # 2. Installation de Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      # Installation des dépendances
+      # 3. Installation des dépendances
       - name: Install dependencies
         run: npm ci
 
-      # Exécution des tests unitaires
+      # 4. Tests unitaires
       - name: Unit tests
         run: npm test
 
-      # Tests unitaires avec couverture
+      # 5. Tests unitaires avec couverture
       - name: Coverage tests
         run: npm test -- --coverage
 
-      # Application des migrations PostgreSQL
+      # 6. Application des migrations PostgreSQL
       - name: Database migrations
         run: npm run db:migrate
 
-      # Exécution des tests d'intégration
+      # 7. Tests d'intégration
       - name: Integration tests
         run: npm run test:integration
 
+
+  # JOB 2 : Compilation de l'application
+  build:
+    # Attend obligatoirement la réussite du job tests
+    needs: tests
+
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Récupération du code source
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Installation de Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 3. Installation des dépendances
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Compilation de l'application
+      - name: Build application
+        run: npm run build
+
+      # 5. Stockage du résultat de compilation
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-build
+          path: dist/
+          retention-days: 7
