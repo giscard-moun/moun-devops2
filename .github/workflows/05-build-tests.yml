@@ -109,7 +109,7 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.Miles }}
         uses: Ilshidur/action-discord@master
         with:
-          args: 'Coucou {{ EVENT_PAYLOAD.repository.name }} ! Le build a réussi ! ✅'
+          args: 'Coucou {{ EVENT_PAYLOAD.repository.name }} ! Le build a réussi ! '
 
 
   # JOB 4 : Notification d'échec
@@ -128,4 +128,4 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.Miles }}
         uses: Ilshidur/action-discord@master
         with:
-          args: 'Coucou {{ EVENT_PAYLOAD.repository.name }} ! Le pipeline a échoué. ❌'
+          args: 'Coucou {{ EVENT_PAYLOAD.repository.name }} ! Le pipeline a échoué. '
