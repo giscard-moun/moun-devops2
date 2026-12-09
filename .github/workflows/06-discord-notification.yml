@@ -20,7 +20,7 @@ jobs:
       # Envoi du message sur Discord
       - name: Send Discord notification
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK: ${{ secrets.Miles}}
           REPOSITORY: ${{ github.event.repository.name }}
         run: |
           curl -H "Content-Type: application/json" \
