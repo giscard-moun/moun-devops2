@@ -1,0 +1,98 @@
+
+# Nom du workflow
+name: 05 - Build and Tests
+
+# Déclenchement manuel
+on:
+  workflow_dispatch:
+
+# Définition des jobs
+jobs:
+
+  # JOB 1 : Compilation de l'application
+  build:
+    # Machine virtuelle Ubuntu
+    runs-on: ubuntu-latest
+
+    steps:
+      # Récupération du code source
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Installation de Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Installation des dépendances
+      - name: Install dependencies
+        run: npm ci
+
+      # Compilation de l'application
+      - name: Build application
+        run: npm run build
+
+
+  # JOB 2 : Tests de l'application
+  tests:
+    # Machine virtuelle Ubuntu
+    runs-on: ubuntu-latest
+
+    # Conteneur de service PostgreSQL
+    services:
+      postgres:
+        image: postgres:17
+
+        # Configuration de la base de données
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: testdb
+
+        # Vérification de la disponibilité de PostgreSQL
+        options: >-
+          --health-cmd "pg_isready -U postgres -d testdb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+        # Exposition du port PostgreSQL
+        ports:
+          - 5432:5432
+
+    # Connexion à PostgreSQL
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb
+
+    steps:
+      # Récupération du code source
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Installation de Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Installation des dépendances
+      - name: Install dependencies
+        run: npm ci
+
+      # Exécution des tests unitaires
+      - name: Unit tests
+        run: npm test
+
+      # Tests unitaires avec couverture
+      - name: Coverage tests
+        run: npm test -- --coverage
+
+      # Application des migrations PostgreSQL
+      - name: Database migrations
+        run: npm run db:migrate
+
+      # Exécution des tests d'intégration
+      - name: Integration tests
+        run: npm run test:integration
+
