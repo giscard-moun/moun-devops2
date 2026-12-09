@@ -121,7 +121,7 @@ jobs:
     needs: build
 
     # S'exécute si les tests ou le build échouent
-    if: needs.build.result == 'failure'
+    if: always() && needs.build.result == 'failure'
 
     runs-on: ubuntu-latest
 
