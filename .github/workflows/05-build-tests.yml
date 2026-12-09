@@ -115,7 +115,7 @@ jobs:
   # JOB 4 : Notification d'échec
   notify_failure:
     # Attend les tests et le build
-    needs: [tests, build]
+    needs: build
 
     # S'exécute si les tests ou le build échouent
     if: failure()
