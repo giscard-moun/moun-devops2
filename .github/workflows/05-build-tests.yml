@@ -13,91 +13,90 @@ jobs:
   tests:
     runs-on: ubuntu-latest
 
+    # Stratégie de matrice
+    strategy:
+      fail-fast: true
+      matrix:
+        node: [22, 24]
+
     # Conteneur de service PostgreSQL
     services:
       postgres:
         image: postgres:17
-
-        # Configuration de la base de données
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
           POSTGRES_DB: todos_test
-
-        # Vérification de la disponibilité de PostgreSQL
         options: >-
           --health-cmd "pg_isready -U app -d todos_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-
-        # Exposition du port PostgreSQL
         ports:
           - 5432:5432
 
-    # Connexion à PostgreSQL
+    # Variables d'environnement
     env:
       DATABASE_URL: postgres://app:app@localhost:5432/todos_test
 
     steps:
-      # 1. Récupération du code source
+      # Récupération du code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Installation de Node.js
+      # Installation de Node.js selon la matrice
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node }}
 
-      # 3. Installation des dépendances
+      # Installation des dépendances
       - name: Install dependencies
         run: npm ci
 
-      # 4. Tests unitaires
+      # Tests unitaires
       - name: Unit tests
         run: npm test
 
-      # 5. Tests unitaires avec couverture
+      # Tests avec couverture
       - name: Coverage tests
         run: npm test -- --coverage
 
-      # 6. Application des migrations PostgreSQL
+      # Migrations de la base de données
       - name: Database migrations
         run: npm run db:migrate
 
-      # 7. Tests d'intégration
+      # Tests d'intégration
       - name: Integration tests
         run: npm run test:integration
 
 
   # JOB 2 : Compilation de l'application
   build:
-    # Attend obligatoirement la réussite du job tests
+    # Attend la réussite de tous les tests
     needs: tests
-
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Récupération du code source
+      # Récupération du code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Installation de Node.js
+      # Installation de Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
-      # 3. Installation des dépendances
+      # Installation des dépendances
       - name: Install dependencies
         run: npm ci
 
-      # 4. Compilation de l'application
+      # Compilation
       - name: Build application
         run: npm run build
 
-      # 5. Stockage du résultat de compilation
+      # Stockage du résultat de compilation
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
