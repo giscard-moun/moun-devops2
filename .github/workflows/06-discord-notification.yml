@@ -1,0 +1,29 @@
+
+# Nom du workflow
+name: 06 - Discord Notification
+
+# Déclenchement à chaque push sur main
+on:
+  push:
+    branches:
+      - main
+
+# Définition des jobs
+jobs:
+
+  # JOB 1 : Envoyer une notification Discord
+  notify:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # Envoi du message sur Discord
+      - name: Send Discord notification
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          curl -H "Content-Type: application/json" \
+            -d "{\"content\":\"Coucou ${REPOSITORY} ! 👋\"}" \
+            "$DISCORD_WEBHOOK"
+
