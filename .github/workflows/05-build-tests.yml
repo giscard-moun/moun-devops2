@@ -40,66 +40,92 @@ jobs:
       DATABASE_URL: postgres://app:app@localhost:5432/todos_test
 
     steps:
-      # Récupération du code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Installation de Node.js selon la matrice
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
 
-      # Installation des dépendances
       - name: Install dependencies
         run: npm ci
 
-      # Tests unitaires
       - name: Unit tests
         run: npm test
 
-      # Tests avec couverture
       - name: Coverage tests
         run: npm test -- --coverage
 
-      # Migrations de la base de données
       - name: Database migrations
         run: npm run db:migrate
 
-      # Tests d'intégration
       - name: Integration tests
         run: npm run test:integration
 
 
   # JOB 2 : Compilation de l'application
   build:
-    # Attend la réussite de tous les tests
+    # Attend la réussite des tests
     needs: tests
     runs-on: ubuntu-latest
 
     steps:
-      # Récupération du code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Installation de Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
-      # Installation des dépendances
       - name: Install dependencies
         run: npm ci
 
-      # Compilation
       - name: Build application
         run: npm run build
 
-      # Stockage du résultat de compilation
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: application-build
           path: dist/
           retention-days: 7
+
+
+  # JOB 3 : Notification de réussite
+  notify_success:
+    # Attend la fin du build
+    needs: build
+
+    # S'exécute uniquement si le pipeline réussit
+    if: success()
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Discord success notification
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.Miles }}
+        uses: Ilshidur/action-discord@master
+        with:
+          args: 'Coucou {{ EVENT_PAYLOAD.repository.name }} ! Le build a réussi ! ✅'
+
+
+  # JOB 4 : Notification d'échec
+  notify_failure:
+    # Attend les tests et le build
+    needs: [tests, build]
+
+    # S'exécute si les tests ou le build échouent
+    if: failure()
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Discord failure notification
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.Miles }}
+        uses: Ilshidur/action-discord@master
+        with:
+          args: 'Coucou {{ EVENT_PAYLOAD.repository.name }} ! Le pipeline a échoué. ❌'
