@@ -1,0 +1,73 @@
+
+# Nom du workflow
+name: 06 - Tests
+
+# Déclenchement manuel
+on:
+  workflow_dispatch:
+
+# Définition des jobs
+jobs:
+  tests:
+    # Machine virtuelle Ubuntu
+    runs-on: ubuntu-latest
+
+    # Conteneur de service PostgreSQL
+    services:
+      postgres:
+        # Image PostgreSQL utilisée
+        image: postgres:17
+
+        # Configuration de la base de données
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: testdb
+
+        # Vérification automatique de la disponibilité
+        options: >-
+          --health-cmd "pg_isready -U postgres -d testdb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+        # Exposition du port PostgreSQL
+        ports:
+          - 5432:5432
+
+    # Variable de connexion à la base de données
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb
+
+    steps:
+      # 1. Récupération du code source
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Installation de Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 3. Installation des dépendances
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Exécution des tests unitaires
+      - name: Unit tests
+        run: npm test
+
+      # 5. Tests unitaires avec couverture
+      # Vérifie la couverture du code
+      - name: Unit tests with coverage
+        run: npm test -- --coverage
+
+      # 6. Application des migrations PostgreSQL
+      - name: Run database migrations
+        run: npm run db:migrate
+
+      # 7. Exécution des tests d'intégration
+      - name: Integration tests
+        run: npm run test:integration
+
