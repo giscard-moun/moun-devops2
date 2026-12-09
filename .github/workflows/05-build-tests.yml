@@ -102,7 +102,7 @@ jobs:
     needs: build
 
     # S'exécute uniquement si le pipeline réussit
-    if: success()
+    if: needs.build.result == 'success'
 
     runs-on: ubuntu-latest
 
@@ -121,7 +121,7 @@ jobs:
     needs: build
 
     # S'exécute si les tests ou le build échouent
-    if: failure()
+    if: needs.build.result == 'failure'
 
     runs-on: ubuntu-latest
 
